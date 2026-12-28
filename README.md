@@ -1,122 +1,103 @@
-# AttendX - Attendance Management System
+# AttendX — Attendance Management System
 
-A production-level full-stack attendance management system with 3 roles: **Admin**, **Teacher**, and **Student**.
+AttendX is a full-stack attendance, leave, and reporting web application with role-based access control for **Admin**, **Teacher**, and **Student** accounts.
+
+## Overview
+
+- **Admin**: Manage teachers, students, classes, student enrollments, attendance views, day-leave approvals, and PDF reports. Includes single-admin registration (`/register`).
+- **Teacher**: View assigned classes, mark attendance (Present / Absent / Late / Excused), review student lecture-leave requests, and download PDF reports.
+- **Student**: View enrolled classes, track attendance statistics and percentages, and submit day-leave or lecture-leave requests.
+- **Notifications & Profiles**: Optional Gmail absence alerts via Nodemailer and user avatar uploads stored under `backend/uploads/avatars`.
 
 ## Tech Stack
-- **Frontend**: React.js, React Router v6, Recharts, React Hot Toast
-- **Backend**: Node.js, Express.js
-- **Database**: MySQL with Sequelize ORM
-- **PDF**: PDFKit
-- **Auth**: JWT (JSON Web Tokens) + bcryptjs
+
+- **Frontend**: React 18 (`react-scripts`), React Router v6, Axios, Recharts, React Hot Toast
+- **Backend**: Node.js, Express, Sequelize ORM, JWT (`jsonwebtoken`), `bcryptjs`, `multer`, `pdfkit`, `nodemailer`
+- **Database**: MySQL 8
 
 ---
 
-## Features
-
-### 🔐 Authentication
-- Admin self-registration (only one admin allowed)
-- Admin adds teachers and students
-- JWT-based login for all roles
-- Role-based access control
-
-### 👨‍💼 Admin
-- Dashboard with stats and charts
-- Add/Edit/Remove teachers and students
-- Create and manage classes
-- Enroll students in classes
-- View attendance records
-- Download PDF reports for any student or class
-
-### 👨‍🏫 Teacher
-- View assigned classes
-- Mark attendance (Present / Absent / Late / Excused)
-- View attendance records by class and date
-- Download student PDF attendance reports
-
-### 👨‍🎓 Student
-- View enrolled classes
-- View own attendance with statistics
-- Attendance percentage with visual indicators
-
----
-
-## Setup Instructions
+## Local Setup
 
 ### Prerequisites
+
 - Node.js 18+
-- MySQL 8+
+- MySQL 8+ (local installation or Docker)
 
 ### 1. Database Setup
+
+**Option A — Local MySQL:**
+Create the database in MySQL:
 ```sql
 CREATE DATABASE attendance_db;
 ```
 
+**Option B — Docker MySQL (`docker-compose.yml`):**
+`docker-compose.yml` runs a MySQL 8.0 container preconfigured with database `attendance_db`:
+```bash
+docker compose up -d
+```
+If using the Docker container, set `DB_USER=attendance_user` and `DB_PASSWORD=attendance_pass` (or `root` / `rootpassword`) in `backend/.env`.
+
 ### 2. Backend Setup
+
 ```bash
 cd backend
 cp .env.example .env
-# Edit .env with your MySQL credentials
+```
+Edit `backend/.env` with your MySQL credentials, a strong `JWT_SECRET`, and (optionally) `GMAIL_USER` / `GMAIL_PASS` (Gmail App Password) for absence notification emails.
+
+Then install dependencies and start the API server:
+```bash
 npm install
 npm start
 ```
+The backend runs on `http://localhost:5000` (health check: `GET /health`).
 
 ### 3. Frontend Setup
+
+In a separate terminal:
 ```bash
 cd frontend
 npm install
 npm start
 ```
+The React development server runs on `http://localhost:3000` and proxies `/api` requests to `http://localhost:5000`.
 
-### 4. Access the App
-- Frontend: http://localhost:3000
-- Backend API: http://localhost:5000
+### 4. First-Time Usage
 
-### 5. First Steps
-1. Go to http://localhost:3000/register
-2. Register the admin account
-3. Login as admin
-4. Add teachers and students
-5. Create classes and enroll students
-6. Teachers can now mark attendance
+1. Open `http://localhost:3000/register` to create the Admin account (only one admin account can be registered).
+2. Log in at `http://localhost:3000/login` as Admin to add teachers, students, and classes, and enroll students.
 
 ---
 
 ## Project Structure
-```
-attendance-system/
+
+```text
+.
 ├── backend/
-│   ├── config/         # Database config
-│   ├── controllers/    # Route handlers
-│   ├── middleware/     # Auth middleware
-│   ├── models/         # Sequelize models
-│   ├── routes/         # API routes
-│   ├── server.js       # Entry point
-│   └── .env.example
+│   ├── config/         # Sequelize MySQL connection
+│   ├── controllers/    # Auth, users, classes, attendance, leaves, PDF, profile
+│   ├── middleware/     # JWT auth & Multer avatar upload config
+│   ├── models/         # Sequelize models (User, Class, Enrollment, Attendance, Leave)
+│   ├── routes/         # Express API routes
+│   ├── uploads/        # Uploaded user avatars (ignored by git except .gitkeep)
+│   ├── utils/          # Email service & cron helper
+│   ├── .env.example    # Environment variable template
+│   └── server.js       # Express entry point
 ├── frontend/
 │   ├── public/
 │   └── src/
-│       ├── components/
-│       ├── context/    # Auth context
-│       ├── pages/      # Admin, Teacher, Student pages
-│       └── utils/      # API util
+│       ├── components/ # ProtectedRoute, Sidebar
+│       ├── context/    # AuthContext
+│       ├── pages/      # Login, Register, Admin / Teacher / Student pages
+│       └── utils/      # Axios API client
+├── docker-compose.yml  # Local MySQL 8.0 container
 └── README.md
 ```
 
-## API Endpoints
-| Method | Endpoint | Role |
-|--------|----------|------|
-| POST | /api/auth/register-admin | Public |
-| POST | /api/auth/login | Public |
-| GET  | /api/auth/me | Any |
-| POST | /api/users | Admin |
-| GET  | /api/users | Admin/Teacher |
-| PUT  | /api/users/:id | Admin |
-| DELETE | /api/users/:id | Admin |
-| POST | /api/classes | Admin |
-| GET  | /api/classes | All |
-| POST | /api/classes/:id/enroll | Admin |
-| POST | /api/attendance/mark | Teacher/Admin |
-| GET  | /api/attendance/class/:id | Teacher/Admin |
-| GET  | /api/attendance/my | Student |
-| GET  | /api/pdf/student/:id | Teacher/Admin |
-| GET  | /api/pdf/class/:id | Teacher/Admin |
+---
+
+## Credits
+
+Adapted from [hiral-0910/attendance-management-system](https://github.com/hiral-0910/attendance-management-system).
